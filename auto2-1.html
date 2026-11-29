@@ -326,7 +326,7 @@ footer {
 
   <!-- RATE DISPLAY -->
   <div class="rate-wrap">
-    <div class="rate-label">Estimated Rate:</div>
+    <div class="rate-label">Payment Estimator</div>
     <div class="rate-number" id="rate-display">
       <span class="rate-dollar">$</span>
       <span id="rate-whole">75</span>
@@ -372,7 +372,7 @@ footer {
       <li><span class="feat-check"></span>Quotes from carriers that serve your area</li>
     </ul>
 
-    <a href="https://path.goautosaver.com/click/1" id="cta-link" class="cta-btn">See my quotes →</a>
+    <a href="https://path.goautosaver.com/click/1" id="cta-link" class="cta-btn">Continue to My Official Rate →</a>
     <div class="cta-sub">Free · No obligation</div>
     <p class="rq-note">*Estimate only, not a quote. Your actual rate depends on your driving record, vehicle, location and coverage, and may be higher.</p>
   </div>
@@ -605,6 +605,10 @@ footer {
   }
 
   // ── INIT ──
+  // Show the savings line from the start, based on the opening rate
+  document.getElementById('savings-text').textContent =
+    `Most drivers save ~$${Math.round(AVG_MONTHLY - displayedRate)}/mo vs. the national average`;
+  document.getElementById('rate-savings').classList.add('show');
   renderQuestion(0);
 </script>
 </body>
