@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Clearroad — Get Your Rate</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --blue:      #0b5ed7;   /* hero band + accents */
+  --blue-dk:   #0849a8;
+  --blue-lt:   #eaf2ff;
+  --yellow:    #ffd400;   /* price + highlights */
+  --green:     #12a150;   /* CTA + checks */
+  --green-dk:  #0c7a3c;
+  --ink:       #111827;
+  --muted:     #5b6472;
+  --border:    #d5dbe3;
+  --off:       #ffffff;
+  --page:      #eef2f7;
+  --font:      'Montserrat', 'Arial Black', system-ui, sans-serif;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font);
+  background: var(--page);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── BACKGROUND: bold blue hero band over light gray ── */
+.bg {
+  position: fixed; inset: 0; z-index: 0;
+  background: var(--page);
+  overflow: hidden;
+}
+.bg-band {
+  position: absolute; top: 0; left: 0; right: 0; height: 430px;
+  background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 22px, rgba(255,255,255,0) 22px 44px),
+    linear-gradient(180deg, #0a4fbf 0%, #1269e6 100%);
+}
+.bg-band::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 40px;
+  background: var(--page);
+  clip-path: polygon(0 100%, 100% 100%, 100% 0, 50% 85%, 0 0);
+}
+
+/* ── LAYOUT ── */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: flex; flex-direction: column;
+  align-items: center;
+  padding: 0 16px 60px;
+}
+
+/* ── HEADER ── */
+header {
+  width: 100%; max-width: 560px;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px 0 0;
+}
+.logo { font-size: 20px; font-weight: 900; color: #fff; }
+.logo span { color: var(--yellow); }
+.trust-pill {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 13px; color: #fff; font-weight: 700;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: 99px; padding: 6px 14px;
+}
+.trust-dot { width: 8px; height: 8px; border-radius: 50%; background: #3ee07f; box-shadow: 0 0 0 3px rgba(62,224,127,0.3); animation: blink 1.6s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.35; } }
+
+/* ── RATE DISPLAY ── */
+.rate-wrap {
+  margin-top: 24px;
+  text-align: center;
+}
+.rate-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 13px; font-weight: 900; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--ink);
+  background: var(--yellow);
+  border-radius: 6px; padding: 6px 14px;
+  margin-bottom: 8px;
+  box-shadow: 0 3px 0 #c9a700;
+}
+.rate-number {
+  font-size: 104px; font-weight: 900; line-height: 1;
+  letter-spacing: -4px; color: var(--yellow);
+  text-shadow: 0 4px 0 rgba(0,0,0,0.18);
+  transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex; align-items: flex-start; justify-content: center; gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+.rate-dollar { font-size: 44px; margin-top: 14px; font-weight: 900; color: #fff; letter-spacing: 0; }
+.rate-cents  { font-size: 44px; margin-top: 14px; font-weight: 900; color: #fff; letter-spacing: -1px; }
+.rate-per {
+  font-size: 15px; font-weight: 700; color: rgba(255,255,255,0.85);
+  margin-top: 2px; text-transform: uppercase; letter-spacing: 0.08em;
+}
+.rate-savings {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 10px;
+  background: #fff; border-radius: 99px; padding: 4px 12px;
+  font-size: 12px; font-weight: 800; color: var(--green-dk);
+  opacity: 0; transition: opacity 0.4s; height: 26px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+.rate-savings.show { opacity: 1; }
+.savings-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+/* ── PROGRESS ── */
+.progress-wrap {
+  width: 100%; max-width: 480px;
+  margin-top: 16px;
+}
+.progress-track {
+  height: 8px; background: rgba(255,255,255,0.25); border-radius: 99px; overflow: hidden;
+}
+.progress-fill {
+  height: 100%; background: var(--yellow);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+  width: 0%;
+}
+.progress-text {
+  font-size: 12px; color: rgba(255,255,255,0.9); font-weight: 700;
+  margin-top: 7px; text-align: right; text-transform: uppercase; letter-spacing: 0.05em;
+}
+
+/* ── QUIZ CARD ── */
+.quiz-card {
+  width: 100%; max-width: 480px;
+  background: #fff; border-radius: 14px;
+  padding: 28px 24px;
+  margin-top: 10px;
+  box-shadow: 0 18px 50px rgba(8,40,100,0.28), 0 2px 6px rgba(0,0,0,0.08);
+  border-top: 6px solid var(--yellow);
+}
+
+.question-text {
+  font-size: 24px; font-weight: 900; color: var(--ink);
+  line-height: 1.2; letter-spacing: -0.5px;
+  margin-bottom: 20px; text-align: center;
+}
+
+/* Option buttons */
+.options { display: flex; flex-direction: column; gap: 10px; }
+
+.opt-btn {
+  font-family: var(--font);
+  width: 100%; background: var(--off); border: 2px solid var(--border);
+  border-radius: 10px; padding: 16px 18px;
+  font-size: 18px; font-weight: 800; color: var(--ink);
+  cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: all 0.12s;
+  position: relative; overflow: hidden;
+  box-shadow: 0 3px 0 var(--border);
+}
+.opt-btn:hover { border-color: var(--blue); background: var(--blue-lt); color: var(--blue-dk); box-shadow: 0 3px 0 var(--blue); }
+.opt-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--blue); }
+.opt-btn:focus-visible { outline: 3px solid var(--yellow); outline-offset: 2px; }
+.opt-btn .opt-icon {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 0; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.12s; font-size: 14px; font-weight: 900;
+  background: var(--blue); color: #fff;
+}
+.opt-btn:hover .opt-icon { background: var(--blue-dk); }
+
+/* 2-col grid for yes/no */
+.options.two-col { flex-direction: row; gap: 10px; }
+.options.two-col .opt-btn { flex: 1; justify-content: center; flex-direction: column; gap: 8px; text-align: center; padding: 22px 16px; font-size: 20px; }
+.options.two-col .opt-btn .opt-icon { margin: 0 auto; }
+
+/* 2x2 grid with car pictures */
+.options.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.options.grid .opt-btn {
+  flex-direction: column; justify-content: center; gap: 12px;
+  text-align: center; padding: 20px 12px; min-height: 132px;
+}
+.cars {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  gap: 4px 6px; width: 100%; max-width: 110px; min-height: 58px;
+  color: var(--blue); transition: color 0.12s;
+}
+.cars svg { display: block; height: auto; }
+.cars-1 svg { width: 76px; }
+.cars-2 svg { width: 52px; }
+.cars-3 svg, .cars-4 svg { width: 44px; }
+.opt-btn:hover .cars { color: var(--blue-dk); }
+
+/* ── RESULT CARD ── */
+.result-card {
+  width: 100%; max-width: 480px;
+  background: #fff; border-radius: 14px;
+  padding: 28px 24px;
+  margin-top: 18px;
+  box-shadow: 0 18px 50px rgba(8,40,100,0.28), 0 2px 6px rgba(0,0,0,0.08);
+  border-top: 6px solid var(--green);
+  display: none;
+}
+
+.result-header {
+  text-align: center; margin-bottom: 20px;
+}
+.result-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--green); border-radius: 6px; padding: 6px 14px;
+  font-size: 13px; font-weight: 900; color: #fff;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+.result-title {
+  font-size: 24px; font-weight: 900; color: var(--ink);
+  letter-spacing: -0.5px; line-height: 1.2; margin-bottom: 6px;
+}
+.result-sub { font-size: 15px; color: var(--muted); line-height: 1.5; font-weight: 500; }
+
+.result-quote-box {
+  background: linear-gradient(180deg, #0a4fbf 0%, #1269e6 100%);
+  border-radius: 12px;
+  padding: 20px; margin-bottom: 20px; text-align: center;
+  border: 3px dashed rgba(255,212,0,0.7);
+}
+.rq-label { font-size: 12px; color: #fff; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 800; margin-bottom: 6px; }
+.rq-price {
+  font-size: 62px; font-weight: 900; color: var(--yellow);
+  letter-spacing: -3px; line-height: 1;
+  text-shadow: 0 3px 0 rgba(0,0,0,0.18);
+  font-variant-numeric: tabular-nums;
+}
+.rq-per { font-size: 13px; color: rgba(255,255,255,0.9); font-weight: 700; margin-top: 6px; text-transform: uppercase; letter-spacing: 0.05em; }
+.rq-saving {
+  display: inline-block; margin-top: 12px;
+  background: #fff; border-radius: 99px;
+  padding: 4px 14px; font-size: 12px; font-weight: 800; color: var(--green-dk);
+}
+
+.result-features { list-style: none; margin-bottom: 22px; }
+.result-features li {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 16px; font-weight: 700; color: var(--ink); padding: 9px 0;
+  border-bottom: 1px solid #e8ecf1;
+}
+.result-features li:last-child { border-bottom: none; }
+.feat-check {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  background: var(--green);
+  display: flex; align-items: center; justify-content: center;
+}
+.feat-check::after {
+  content: ''; width: 8px; height: 4px;
+  border-left: 2.5px solid #fff; border-bottom: 2.5px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+}
+
+.cta-btn {
+  font-family: var(--font);
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  width: 100%; background: var(--green); color: #fff;
+  border: none; border-radius: 10px; padding: 20px;
+  font-size: 21px; font-weight: 900; cursor: pointer;
+  text-transform: uppercase; letter-spacing: 0.02em;
+  box-shadow: 0 5px 0 var(--green-dk), 0 10px 24px rgba(18,161,80,0.35);
+  transition: all 0.12s;
+  text-decoration: none;
+  animation: ctaPulse 1.8s ease-in-out infinite;
+}
+.cta-btn:hover { background: #14b35a; transform: translateY(-1px); }
+.cta-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--green-dk); }
+@keyframes ctaPulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.025); }
+}
+.cta-sub {
+  text-align: center; margin-top: 12px;
+  font-size: 13px; font-weight: 700; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 5px;
+}
+.cta-sub::before { content: '🔒'; font-size: 12px; }
+.rq-note {
+  margin-top: 14px; text-align: center;
+  font-size: 11px; line-height: 1.5; color: var(--muted); font-weight: 500;
+}
+
+/* ── SLIDE ANIMATIONS ── */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+@keyframes slideOut {
+  from { opacity: 1; transform: translateX(0); }
+  to   { opacity: 0; transform: translateX(-24px); }
+}
+.slide-in  { animation: slideIn 0.28s ease forwards; }
+.slide-out { animation: slideOut 0.2s ease forwards; }
+
+/* Rate number bounce */
+@keyframes rateBounce {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.08); }
+  100% { transform: scale(1); }
+}
+.rate-bounce { animation: rateBounce 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* ── FOOTER ── */
+footer {
+  margin-top: 32px; text-align: center;
+  font-size: 11px; color: #7a8391; font-weight: 500;
+  max-width: 480px; line-height: 1.6;
+}
+
+/* ── MOBILE ── */
+@media (max-width: 480px) {
+  .bg-band { height: 380px; }
+  .rate-number { font-size: 84px; letter-spacing: -3px; }
+  .rate-dollar, .rate-cents { font-size: 34px; margin-top: 11px; }
+  .quiz-card, .result-card { padding: 24px 18px; }
+  .question-text { font-size: 21px; }
+  .rq-price { font-size: 52px; }
+  .cta-btn { font-size: 19px; }
+  .rate-savings { height: auto; min-height: 26px; font-size: 11px; padding: 5px 10px; white-space: nowrap; }
+  .rq-saving { font-size: 11px; padding: 4px 10px; }
+  .rq-label { font-size: 11px; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg" aria-hidden="true">
+  <div class="bg-band"></div>
+</div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <div class="trust-pill"><span class="trust-dot"></span>500K+ drivers already saving</div>
+  </header>
+
+  <!-- RATE DISPLAY -->
+  <div class="rate-wrap">
+    <div class="rate-label">Estimated Rate:</div>
+    <div class="rate-number" id="rate-display">
+      <span class="rate-dollar">$</span>
+      <span id="rate-whole">75</span>
+      <span class="rate-cents" id="rate-frac">.00</span>
+    </div>
+    <div class="rate-per">/month</div>
+    <div class="rate-savings" id="rate-savings">
+      <span class="savings-dot"></span>
+      <span id="savings-text">You're saving $0/mo vs. avg.</span>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <div class="progress-text" id="progress-text">Question 1 of 4</div>
+  </div>
+
+  <!-- QUIZ CARD -->
+  <div class="quiz-card" id="quiz-card">
+    <div class="question-text" id="question-text">How old are you?</div>
+    <div class="options" id="options-container"></div>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div class="result-card" id="result-card">
+    <div class="result-header">
+      <div class="result-badge"><span>✓</span> Rates available</div>
+      <div class="result-sub">Based on your answers, here's an estimate of what drivers like you may pay. Compare real quotes in about a minute.</div>
+    </div>
+
+    <div class="result-quote-box">
+      <div class="rq-label">Estimated rate for drivers like you*</div>
+      <div class="rq-price" id="result-price">$39.99</div>
+      <div class="rq-per">/month · free to compare</div>
+      <div class="rq-saving" id="result-saving">Saving $47/mo vs. the national average</div>
+    </div>
+
+    <ul class="result-features">
+      <li><span class="feat-check"></span>Compare liability and full-coverage options</li>
+      <li><span class="feat-check"></span>See your quotes in about a minute</li>
+      <li><span class="feat-check"></span>Free to compare, no obligation to buy</li>
+      <li><span class="feat-check"></span>Quotes from carriers that serve your area</li>
+    </ul>
+
+    <a href="https://path.goautosaver.com/click/1" id="cta-link" class="cta-btn">See my quotes →</a>
+    <div class="cta-sub">Free · No obligation</div>
+    <p class="rq-note">*Estimate only, not a quote. Your actual rate depends on your driving record, vehicle, location and coverage, and may be higher.</p>
+  </div>
+
+  <footer>
+    Rates shown are estimates based on similar driver profiles and are not guaranteed. Actual rates are set by insurance providers and may be higher.<br>
+    GoAutoSaver · All rights reserved.
+  </footer>
+
+</div>
+
+<script>
+  // ── QUIZ DATA ──
+  const questions = [
+    {
+      key: "age",
+      text: "How old are you?",
+      type: "single",
+      options: [
+        { label: "18–24", value: "18-24" },
+        { label: "25–34", value: "25-34" },
+        { label: "35–44", value: "35-44" },
+        { label: "45–54", value: "45-54" },
+        { label: "55–64", value: "55-64" },
+        { label: "65+",   value: "65+" },
+      ]
+    },
+    {
+      key: "cars",
+      text: "How many cars do you have?",
+      type: "grid",
+      options: [
+        { label: "1 car",   value: "1",  cars: 1 },
+        { label: "2 cars",  value: "2",  cars: 2 },
+        { label: "3 cars",  value: "3",  cars: 3 },
+        { label: "4+ cars", value: "4+", cars: 4 },
+      ]
+    },
+    {
+      key: "insured",
+      text: "Are you currently insured?",
+      type: "yesno",
+      options: [
+        { label: "Yes", value: "yes", icon: "✓" },
+        { label: "No",  value: "no",  icon: "✗" },
+      ]
+    },
+    {
+      key: "dui",
+      text: "Have you had a DUI in the last 3 years?",
+      type: "yesno",
+      options: [
+        { label: "Yes", value: "yes", icon: "✓" },
+        { label: "No",  value: "no",  icon: "✗" },
+      ]
+    },
+    {
+      key: "state",
+      text: "Do you live in California or New York?",
+      type: "yesno",
+      options: [
+        { label: "Yes", value: "yes", icon: "✓" },
+        { label: "No",  value: "no",  icon: "✗" },
+      ]
+    },
+  ];
+
+  // ── CAR ICON (uses the button's text color) ──
+  const CAR_SVG = `<svg viewBox="0 0 48 25" aria-hidden="true">
+    <path d="M12 10.5 L17 4.2 Q18 3 19.8 3 H30.2 Q32 3 33 4.2 L38 10.5 Z" fill="currentColor"/>
+    <rect x="3" y="10" width="42" height="9.5" rx="3.5" fill="currentColor"/>
+    <path d="M15.6 10 L18.9 5.4 Q19.3 5 19.9 5 H24 V10 Z M25.6 10 V5 H30.1 Q30.7 5 31.1 5.4 L34.4 10 Z" fill="#fff" opacity="0.9"/>
+    <circle cx="13" cy="19.5" r="4.2" fill="#0b1f3a" stroke="#fff" stroke-width="1.4"/>
+    <circle cx="35" cy="19.5" r="4.2" fill="#0b1f3a" stroke="#fff" stroke-width="1.4"/>
+  </svg>`;
+
+  // ── RATE LOGIC ──
+  // Starts at 0, drops step by step to final quote (never above $50)
+  // Answers affect final rate; shown rate animates down as user progresses
+
+  const baseRate = 49.99;
+  const AVG_MONTHLY = 87;
+
+  let currentQ   = 0;
+  let answers    = {};
+  let displayedRate = 75;
+
+  function computeRate(step) {
+    // Progressive reveal: after each question show a lower teaser rate
+    // Final rate computed from all answers
+    // One teaser rate per step: index 0 = before any answer, last = after the final question
+    const stepRates = [75, 64.99, 56.99, 49.99, 44.99];
+    if (step < questions.length) {
+      let r = stepRates[step];
+      // After the DUI question has been answered "yes", nudge the teaser rate up
+      const duiIdx = questions.findIndex(q => q.key === 'dui');
+      if (step > duiIdx && answers.dui === 'yes') r += 6;
+      return r;
+    }
+
+    // PLACEHOLDER: random final rate between $30.01 and $33.98.
+    // Replace this with the real quote engine, using the answers
+    // (age, insured, DUI, CA/NY) to calculate the actual rate.
+    const minCents = 3001, maxCents = 3398;
+    const cents = minCents + Math.floor(Math.random() * (maxCents - minCents + 1));
+    return cents / 100;
+  }
+
+  function animateRate(targetRate) {
+    const el      = document.getElementById('rate-whole');
+    const fracEl  = document.getElementById('rate-frac');
+    const rateEl  = document.getElementById('rate-display');
+    const start   = displayedRate;
+    const end     = targetRate;
+    const dur     = 600;
+    const startTs = performance.now();
+
+    rateEl.classList.remove('rate-bounce');
+    void rateEl.offsetWidth;
+    rateEl.classList.add('rate-bounce');
+
+    function step(ts) {
+      const p = Math.min((ts - startTs) / dur, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      const val = start + (end - start) * ease;
+      const whole = Math.floor(val);
+      const frac  = Math.round((val - whole) * 100).toString().padStart(2, '0');
+      el.textContent    = whole;
+      fracEl.textContent = '.' + frac;
+      if (p < 1) requestAnimationFrame(step);
+      else displayedRate = end;
+    }
+    requestAnimationFrame(step);
+
+    // Show savings badge once rate > 0
+    if (targetRate > 0) {
+      const saving = Math.round(AVG_MONTHLY - targetRate);
+      document.getElementById('savings-text').textContent = `Most drivers save ~$${saving}/mo vs. the national average`;
+      document.getElementById('rate-savings').classList.add('show');
+    }
+  }
+
+  function updateProgress(q) {
+    const pct = (q / questions.length) * 100;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-text').textContent =
+      q < questions.length
+        ? `Question ${q + 1} of ${questions.length}`
+        : 'Complete!';
+  }
+
+  function renderQuestion(idx) {
+    const q   = questions[idx];
+    const qEl = document.getElementById('question-text');
+    const oEl = document.getElementById('options-container');
+    const card = document.getElementById('quiz-card');
+
+    card.classList.remove('slide-in');
+    void card.offsetWidth;
+    card.classList.add('slide-in');
+
+    qEl.textContent = q.text;
+    oEl.className   = 'options' + (q.type === 'yesno' ? ' two-col' : q.type === 'grid' ? ' grid' : '');
+    oEl.innerHTML   = '';
+
+    q.options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'opt-btn';
+
+      if (q.type === 'grid') {
+        btn.innerHTML = `
+          <div class="cars cars-${opt.cars}">${CAR_SVG.repeat(opt.cars)}</div>
+          <span>${opt.label}</span>`;
+      } else if (q.type === 'yesno') {
+        btn.innerHTML = `
+          <div class="opt-icon">${opt.icon}</div>
+          <span>${opt.label}</span>`;
+      } else {
+        btn.innerHTML = `
+          <span>${opt.label}</span>
+          <div class="opt-icon">→</div>`;
+      }
+
+      btn.addEventListener('click', () => handleAnswer(idx, opt));
+      oEl.appendChild(btn);
+    });
+
+    updateProgress(idx);
+  }
+
+
+  function handleAnswer(idx, opt) {
+    answers[questions[idx].key] = opt.value;
+
+    const nextQ = idx + 1;
+    const rate  = computeRate(nextQ);
+
+    if (nextQ < questions.length) {
+      animateRate(rate);
+      currentQ = nextQ;
+      setTimeout(() => renderQuestion(nextQ), 180);
+    } else {
+      const finalRate = computeRate(questions.length);
+      animateRate(finalRate);
+      setTimeout(() => showResult(finalRate), 400);
+    }
+  }
+
+  // ── TRACKING PARAM FORWARDING ──
+  // Forward incoming params (clickid, sub1-sub12, utm_*, etc.) from this
+  // page's URL onto the CTA link, so the offer side can attribute the click.
+  function forwardTrackingParams() {
+    const incomingParams = new URLSearchParams(window.location.search);
+    if ([...incomingParams].length === 0) return;
+
+    document.querySelectorAll('a.cta-btn[href]').forEach(link => {
+      try {
+        const url = new URL(link.getAttribute('href'), window.location.href);
+        incomingParams.forEach((value, key) => {
+          url.searchParams.set(key, value);
+        });
+        link.setAttribute('href', url.toString());
+      } catch (e) {
+        // leave the link untouched if it's not a valid absolute URL
+      }
+    });
+  }
+
+  // 65+ goes to /click/2, everyone else goes to /click/1
+  function isOver65() {
+    return answers.age === '65+';
+  }
+
+  function showResult(rate) {
+    const quiz   = document.getElementById('quiz-card');
+    const result = document.getElementById('result-card');
+    const cta    = document.getElementById('cta-link');
+
+    cta.setAttribute('href', isOver65()
+      ? 'https://path.goautosaver.com/click/2'
+      : 'https://path.goautosaver.com/click/1');
+    forwardTrackingParams();
+
+    quiz.classList.add('slide-out');
+    setTimeout(() => {
+      quiz.style.display = 'none';
+      result.style.display = 'block';
+      result.classList.add('slide-in');
+
+      const whole = Math.floor(rate);
+      const frac  = Math.round((rate - whole) * 100).toString().padStart(2, '0');
+      document.getElementById('result-price').textContent = `$${whole}.${frac}`;
+
+      const saving = Math.round(AVG_MONTHLY - rate);
+      document.getElementById('result-saving').textContent = `Most drivers save ~$${saving}/mo vs. the national average`;
+
+      document.getElementById('progress-fill').style.width = '100%';
+      document.getElementById('progress-text').textContent = 'Complete!';
+    }, 220);
+  }
+
+  // ── INIT ──
+  renderQuestion(0);
+</script>
+</body>
+</html>
